@@ -8,6 +8,9 @@ export type Todo = {
   completed: boolean
 }
 
+// 지운 할 일과 지우기 전 목록에서의 위치 (되돌리기용)
+export type RemovedTodo = { todo: Todo; index: number }
+
 const STORAGE_KEY = "todos"
 const EMPTY: Todo[] = []
 
@@ -86,5 +89,29 @@ export function useTodos() {
     [update]
   )
 
-  return { todos, addTodo, toggleTodo, deleteTodo, editTodo, clearCompleted }
+  // 지운 할 일을 원래 위치에 다시 넣는다. 이미 목록에 있는 id는 건너뛴다
+  const restoreTodos = useCallback(
+    (removed: RemovedTodo[]) =>
+      update((prev) => {
+        const next = [...prev]
+        const ids = new Set(prev.map((t) => t.id))
+        const sorted = [...removed].sort((a, b) => a.index - b.index)
+        for (const { todo, index } of sorted) {
+          if (ids.has(todo.id)) continue
+          next.splice(Math.min(index, next.length), 0, todo)
+        }
+        return next
+      }),
+    [update]
+  )
+
+  return {
+    todos,
+    addTodo,
+    toggleTodo,
+    deleteTodo,
+    editTodo,
+    clearCompleted,
+    restoreTodos,
+  }
 }
